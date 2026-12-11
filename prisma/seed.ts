@@ -5,6 +5,11 @@ import { addDays, nowInShop, parseDays, weekday, minToTime } from "../src/lib/ti
 const prisma = new PrismaClient();
 
 async function main() {
+  // --if-empty: заполнять только пустую базу (используется при сборке на Vercel)
+  if (process.argv.includes("--if-empty") && (await prisma.user.count()) > 0) {
+    console.log("✔ База уже заполнена — seed пропущен");
+    return;
+  }
   await prisma.appointment.deleteMany();
   await prisma.barber.deleteMany();
   await prisma.service.deleteMany();

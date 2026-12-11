@@ -1,12 +1,13 @@
-// Локально используется SQLite. Для продакшена (Neon/Supabase) смените
-// provider на "postgresql" — подробнее в README.md.
+// PostgreSQL (Neon). DATABASE_URL — строка через пулер (-pooler),
+// DIRECT_URL — прямое подключение (без -pooler), им Prisma создаёт таблицы.
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {

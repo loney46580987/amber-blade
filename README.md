@@ -19,16 +19,15 @@ Next.js 15 (App Router) · TypeScript · Tailwind CSS · Prisma (SQLite лока
 
 ## Локальный запуск
 
-Нужен Node.js 20+.
+Нужен Node.js 20+ и база PostgreSQL (бесплатно — neon.tech).
 
 ```bash
-npm install          # зависимости + генерация Prisma Client
-cp .env.example .env # если .env ещё нет
-npm run setup        # создаёт SQLite-базу и заполняет тестовыми данными
-npm run dev          # http://localhost:3000
+npm install
+cp .env.example .env   # впишите DATABASE_URL и DIRECT_URL из Neon
+npx prisma db push     # создать таблицы
+npm run db:seed        # тестовые данные (ОЧИЩАЕТ базу!)
+npm run dev            # http://localhost:3000
 ```
-
-`npm run db:reset` — пересоздать базу с тестовыми данными.
 
 ## Настройка под себя
 
@@ -36,29 +35,17 @@ npm run dev          # http://localhost:3000
 - Цвета — `tailwind.config.ts`. Логотип — `src/components/Logo.tsx`, `public/logo.svg`.
 - Часовой пояс барбершопа — переменная `SHOP_TZ` (по умолчанию `Europe/Moscow`).
 
-## Бесплатный деплой 24/7: Vercel + Neon (PostgreSQL)
+## Бесплатный деплой 24/7: Vercel + Neon
 
-SQLite на Vercel не сохраняет данные, поэтому в продакшене используется бесплатный PostgreSQL.
-
-1. **База.** Зарегистрируйтесь на neon.tech → *Create project* → скопируйте connection string
-   (`postgresql://…?sslmode=require`). Вариант: supabase.com → *Project Settings → Database → Connection string (URI)*.
-2. **Переключите схему на PostgreSQL** и залейте таблицы и данные:
-   ```bash
-   npm run db:use-postgres
-   DATABASE_URL="postgresql://…" npx prisma db push
-   DATABASE_URL="postgresql://…" npm run db:seed
-   ```
-   После этого локальный запуск тоже пойдёт через эту базу (чтобы вернуть SQLite — поменяйте `provider` обратно на `"sqlite"`).
-3. **GitHub.** Создайте репозиторий и запушьте проект (`.env` и `*.db` в `.gitignore`).
-4. **Vercel.** vercel.com → *Add New → Project* → импортируйте репозиторий. В *Environment Variables* добавьте:
-   - `DATABASE_URL` — строка подключения Neon/Supabase;
-   - `AUTH_SECRET` — длинная случайная строка (`openssl rand -base64 32`);
-   - `SHOP_TZ` — `Europe/Moscow`.
-   Нажмите *Deploy*. Сборка сама выполнит `prisma generate && next build`.
-5. Готово: сайт доступен по адресу `https://<проект>.vercel.app`. Свой домен — *Settings → Domains*.
-   Ссылку можно превратить в QR-код для визиток.
-
-Для Supabase с пулером (порт 6543) добавьте к строке `?pgbouncer=true&connection_limit=1`.
+1. **Neon** (neon.tech) → создайте проект → *Connect*. Скопируйте две строки:
+   с `-pooler` в адресе (для `DATABASE_URL`) и без него (для `DIRECT_URL`).
+   Хвост `&channel_binding=require` уберите, оставьте `?sslmode=require`.
+2. **Vercel** (vercel.com) → *Add New → Project* → импортируйте репозиторий.
+   В *Environment Variables* добавьте `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`
+   (длинная случайная строка) и `SHOP_TZ=Europe/Moscow` → *Deploy*.
+3. При сборке Vercel сам создаст таблицы (`prisma db push`) и, если база пустая,
+   заполнит её тестовыми данными. Повторные сборки данные не трогают.
+4. Сайт: `https://<проект>.vercel.app`. Свой домен — *Settings → Domains*.
 
 ## Структура
 

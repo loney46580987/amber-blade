@@ -1,0 +1,71 @@
+// Локально используется SQLite. Для продакшена (Neon/Supabase) смените
+// provider на "postgresql" — подробнее в README.md.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  login        String   @unique
+  passwordHash String
+  role         String   // "ADMIN" | "BARBER"
+  barber       Barber?
+  createdAt    DateTime @default(now())
+}
+
+model Barber {
+  id             String        @id @default(cuid())
+  name           String
+  specialization String
+  experience     Int           // стаж, лет
+  phone          String
+  telegram       String?       // username без @
+  bio            String?
+  workStart      Int           @default(600)  // минуты от полуночи (10:00)
+  workEnd        Int           @default(1200) // 20:00
+  workDays       String        @default("1,2,3,4,5") // 0=вс … 6=сб
+  active         Boolean       @default(true)
+  sort           Int           @default(0)
+  userId         String?       @unique
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  services       Service[]
+  appointments   Appointment[]
+  createdAt      DateTime      @default(now())
+}
+
+model Service {
+  id           String        @id @default(cuid())
+  name         String
+  description  String?
+  price        Int
+  duration     Int           // минуты
+  active       Boolean       @default(true)
+  sort         Int           @default(0)
+  barbers      Barber[]
+  appointments Appointment[]
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  barberId    String
+  barber      Barber   @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  serviceId   String
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  date        String   // YYYY-MM-DD (локальная дата барбершопа)
+  start       Int      // минуты от полуночи
+  end         Int
+  clientName  String
+  clientPhone String
+  comment     String?
+  status      String   @default("PENDING") // PENDING | DONE | CANCELLED
+  price       Int
+  createdAt   DateTime @default(now())
+
+  @@index([barberId, date])
+  @@index([date])
+}
